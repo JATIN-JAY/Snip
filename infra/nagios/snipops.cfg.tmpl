@@ -1,0 +1,33 @@
+define host {
+  use                     linux-server
+  host_name               snip-server
+  alias                   Snip demo server
+  address                 __SNIP_TARGET_HOST__
+  check_command           check_snip_ssh
+  max_check_attempts      3
+  check_interval          1
+  retry_interval          1
+}
+
+define command {
+  command_name            check_snip_ssh
+  command_line            $USER1$/check_tcp -H $HOSTADDRESS$ -p 22 -t 10
+}
+
+define service {
+  use                     generic-service
+  host_name               snip-server
+  service_description     Frontend HTTP
+  check_command           check_http!-p 80 -u /
+  check_interval          1
+  retry_interval          1
+}
+
+define service {
+  use                     generic-service
+  host_name               snip-server
+  service_description     Backend API HTTP
+  check_command           check_http!-p 3000 -u / -e 200
+  check_interval          1
+  retry_interval          1
+}

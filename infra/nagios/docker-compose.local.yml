@@ -1,0 +1,14 @@
+services:
+  nagios:
+    image: jasonrivers/nagios:latest
+    container_name: snipops-nagios-local
+    env_file:
+      - .env
+    environment:
+      NAGIOS_FQDN: localhost
+      NAGIOS_TIMEZONE: Asia/Kolkata
+    ports:
+      - "127.0.0.1:8081:80"
+    volumes:
+      - ./snipops.local.cfg:/opt/nagios/etc/objects/localhost.cfg:ro
+    restart: unless-stopped

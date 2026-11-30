@@ -1,0 +1,13 @@
+services:
+  nagios:
+    image: jasonrivers/nagios:latest
+    container_name: snipops-nagios
+    environment:
+      NAGIOSADMIN_PASS: ${NAGIOSADMIN_PASS:?Set NAGIOSADMIN_PASS in infra/nagios/.env}
+      NAGIOS_FQDN: localhost
+      NAGIOS_TIMEZONE: Asia/Kolkata
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./generated/snipops.cfg:/opt/nagios/etc/objects/localhost.cfg:ro
+    restart: unless-stopped

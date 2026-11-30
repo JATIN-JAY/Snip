@@ -33,3 +33,16 @@ out
 .yarn/build-state.yml
 .yarn/install-state.gz
 *.zip
+
+# SnipOps local secrets and Terraform state
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.*
+infra/terraform/*.tfvars
+!infra/terraform/terraform.tfvars.example
+infra/terraform/crash.log
+infra/ansible/group_vars/all/vault.yml
+infra/ansible/.vault_pass
+infra/ansible/inventory/terraform_hosts.yml
+infra/nagios/.env
+infra/nagios/generated/
