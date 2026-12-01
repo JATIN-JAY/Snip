@@ -1,0 +1,7 @@
+---
+- name: Configure and deploy Snip
+  hosts: snip
+  become: true
+  gather_facts: true
+  roles:
+    - snip

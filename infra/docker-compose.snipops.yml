@@ -1,0 +1,46 @@
+services:
+  backend:
+    pull_policy: missing
+    build:
+      context: ../snip-backend
+      dockerfile: Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      MONGODB_URI: ${MONGODB_URI:?Set MONGODB_URI in the deployment environment file}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the deployment environment file}
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('http').get('http://localhost:3000/', (r) => {if (r.statusCode >= 400) throw new Error(r.statusCode)})"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - snipops
+
+  frontend:
+    pull_policy: missing
+    build:
+      context: ../snip-frontend-main/snip-frontend-main
+      dockerfile: Dockerfile
+      args:
+        VITE_BACKEND_URL: ${VITE_BACKEND_URL:?Set VITE_BACKEND_URL in the deployment environment file}
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - snipops
+
+networks:
+  snipops:
+    driver: bridge

@@ -46,3 +46,5 @@ infra/ansible/.vault_pass
 infra/ansible/inventory/terraform_hosts.yml
 infra/nagios/.env
 infra/nagios/generated/
+infra/terraform/*.tfplan
+infra/terraform/*.plan

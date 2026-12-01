@@ -1,0 +1,7 @@
+---
+snip_repo_url: "https://github.com/JATIN-JAY/Snip.git"
+snip_repo_branch: main
+snip_app_dir: /opt/snip
+snip_compose_file: infra/docker-compose.snipops.yml
+snip_frontend_api_url: "http://{{ ansible_host | default(inventory_hostname) }}:3000"
+snip_deploy_user: ubuntu

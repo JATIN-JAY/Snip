@@ -1,0 +1,115 @@
+---
+- name: Ensure the target is Ubuntu
+  ansible.builtin.assert:
+    that:
+      - ansible_distribution == "Ubuntu"
+    fail_msg: "SnipOps currently supports Ubuntu targets."
+  tags: [setup, deploy]
+
+- name: Check required vaulted values
+  ansible.builtin.assert:
+    that:
+      - vault_mongodb_uri is defined
+      - vault_mongodb_uri | length > 0
+      - vault_jwt_secret is defined
+      - vault_jwt_secret | length >= 32
+    fail_msg: "Create and encrypt infra/ansible/group_vars/all/vault.yml before deploying."
+  no_log: true
+  tags: [deploy]
+
+- name: Install Docker and Git
+  ansible.builtin.apt:
+    name:
+      - docker.io
+      - docker-compose-v2
+      - git
+      - python3-docker
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  tags: [setup]
+
+- name: Ensure Docker starts on boot
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+  tags: [setup]
+
+- name: Add the deployment user to the Docker group
+  ansible.builtin.user:
+    name: "{{ snip_deploy_user }}"
+    groups: docker
+    append: true
+  tags: [setup]
+
+- name: Create the application directory
+  ansible.builtin.file:
+    path: "{{ snip_app_dir }}"
+    state: directory
+    owner: "{{ snip_deploy_user }}"
+    group: "{{ snip_deploy_user }}"
+    mode: "0755"
+  tags: [deploy]
+
+- name: Check out Snip
+  ansible.builtin.git:
+    repo: "{{ snip_repo_url }}"
+    dest: "{{ snip_app_dir }}"
+    version: "{{ snip_repo_branch }}"
+    update: true
+    force: false
+  become_user: "{{ snip_deploy_user }}"
+  notify: Rebuild Snip stack
+  tags: [deploy]
+
+- name: Install the production environment file
+  ansible.builtin.template:
+    src: app.env.j2
+    dest: "{{ snip_app_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Rebuild Snip stack
+  no_log: true
+  tags: [deploy]
+
+- name: Deploy Snip services with Docker Compose
+  block:
+    - name: Rebuild the stack now when checkout or config changed
+      ansible.builtin.meta: flush_handlers
+
+    - name: Ensure Snip services are running
+      community.docker.docker_compose_v2:
+        project_src: "{{ snip_app_dir }}"
+        files:
+          - "{{ snip_compose_file }}"
+        env_files:
+          - .env
+        project_name: snipops
+        state: present
+        build: policy
+        recreate: auto
+  rescue:
+    - name: Explain how to inspect a failed deployment
+      ansible.builtin.fail:
+        msg: >-
+          Snip did not start. Inspect the remote containers with
+          `cd {{ snip_app_dir }} && docker compose -f {{ snip_compose_file }} logs`.
+  tags: [deploy]
+
+- name: Wait for the frontend port
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: 80
+    delay: 3
+    timeout: 120
+  tags: [deploy]
+
+- name: Wait for the API port
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: 3000
+    delay: 3
+    timeout: 120
+  tags: [deploy]

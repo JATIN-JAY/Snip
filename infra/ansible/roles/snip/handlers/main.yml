@@ -1,0 +1,12 @@
+---
+- name: Rebuild Snip stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ snip_app_dir }}"
+    files:
+      - "{{ snip_compose_file }}"
+    env_files:
+      - .env
+    project_name: snipops
+    state: present
+    build: always
+    recreate: auto
